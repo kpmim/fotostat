@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrintIQ — Sistem Pengurusan Percetakan KPMIM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  /* Reds */
+  --red:#C0001E;--red2:#E8001F;--red-light:#fff0f2;--red-mid:#ffd6db;
+  /* Blues – MARA palette */
+  --blue:#0057A8;--blue2:#0066CC;--blue-dark:#003F7D;--blue-light:#EBF4FF;--blue-mid:#B8D9F8;
+  --teal:#00899E;--teal-light:#E0F5F8;
+  /* Orange */
+  --orange:#E55A00;--orange2:#FF6B00;--orange-light:#fff3eb;
+  /* Neutrals */
+  --white:#FFFFFF;--off-white:#F7FAFD;--light:#EFF6FF;
+  --navy:#0A1F44;--dark:#071530;
+  --text:#0A1F44;--text2:#1A3A6E;--text3:#4A6FA8;
+  --border:#BDD6F0;--border2:#85B2E0;
+  --bg:#F0F5FB;--card:#FFFFFF;--card2:#EBF4FF;
+  --shadow:rgba(0,87,168,0.10);
+  --shadow-red:rgba(192,0,30,0.10);
+}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* ── Sidebar: navy→blue gradient with red accent strip ── */
+.sidebar{width:240px;background:linear-gradient(180deg,var(--navy) 0%,var(--blue-dark) 60%,#004a8f 100%);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;box-shadow:3px 0 18px rgba(0,30,80,.25)}
+.logo-area{padding:20px 18px;background:rgba(0,0,0,.35);border-bottom:3px solid var(--red);flex-shrink:0}
+.logo-title{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:700;color:#fff;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+.logo-sub{font-size:10px;color:rgba(255,255,255,.55);margin-top:5px;letter-spacing:.8px;text-transform:uppercase;line-height:1.5}
+.nav-section{padding:14px 0;flex:1;overflow-y:auto}
+.nav-label{padding:8px 18px 4px;font-size:10px;color:rgba(255,255,255,.38);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:12px;padding:13px 18px;cursor:pointer;color:rgba(255,255,255,.82);font-size:14px;font-weight:500;transition:all .2s;border-left:4px solid transparent;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.12);color:#fff;border-left-color:var(--teal)}
+.nav-item.active{background:rgba(255,255,255,.18);color:#fff;border-left-color:var(--red);font-weight:700}
+.nav-icon{font-size:17px;width:22px;text-align:center;flex-shrink:0}
+/* sidebar footer removed — just a thin brand strip */
+.sidebar-brand-strip{padding:12px 18px;background:rgba(0,0,0,.3);border-top:2px solid var(--teal);flex-shrink:0;display:flex;align-items:center;gap:8px}
+.sidebar-brand-strip span{font-size:10px;color:rgba(255,255,255,.45);letter-spacing:.8px;text-transform:uppercase;font-weight:600}
+
+/* ── Header: white with blue bottom border ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.header{background:var(--white);border-bottom:3px solid var(--blue);padding:14px 26px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 10px var(--shadow);flex-shrink:0}
+.page-title{font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:700;color:var(--blue-dark)}
+.page-sub{font-size:12px;color:var(--text3);margin-top:2px;font-weight:500}
+.hdr-right{display:flex;gap:10px;align-items:center}
+.date-badge{background:var(--blue-light);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:12px;color:var(--blue);font-weight:600}
+.btn{padding:10px 18px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;transition:all .15s;display:inline-flex;align-items:center;gap:7px}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--red);color:#fff}
+.btn-primary:hover{background:var(--red2)}
+.btn-outline{background:var(--white);color:var(--blue);border:2px solid var(--blue)}
+.btn-outline:hover{background:var(--blue-light)}
+.content{flex:1;overflow-y:auto;padding:22px 26px;background:var(--bg)}
+
+/* ── Stat cards — alternating blue/red top accents ── */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat-card{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:18px 20px;border-top:4px solid var(--blue);box-shadow:0 2px 10px var(--shadow)}
+.stat-card.orange-top{border-top-color:var(--orange)}
+.stat-card.dark-top{border-top-color:var(--teal)}
+.stat-card.red-top{border-top-color:var(--red)}
+.stat-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+.stat-value{font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700;margin:8px 0 4px;color:var(--text)}
+.stat-sub{font-size:11px;color:var(--text3);font-weight:500}
+.stat-icon{font-size:22px;float:right;margin-top:-4px}
+
+/* ── Filter bar ── */
+.filter-bar{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:20px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;box-shadow:0 2px 8px var(--shadow)}
+.filter-group{display:flex;flex-direction:column;gap:5px;flex:1;min-width:130px}
+.filter-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+select,input[type=date]{background:var(--off-white);border:2px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;font-weight:500;font-family:'DM Sans',sans-serif;outline:none;width:100%;cursor:pointer}
+select:focus,input[type=date]:focus{border-color:var(--blue);background:#fff}
+
+/* ── Table ── */
+.table-wrap{background:var(--card);border:1.5px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 2px 10px var(--shadow)}
+.table-header{padding:14px 20px;border-bottom:2px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--blue-light)}
+.table-title{font-size:14px;font-weight:700;color:var(--blue-dark)}
+.table-count{font-size:12px;color:var(--teal);background:var(--teal-light);padding:4px 12px;border-radius:20px;border:1.5px solid var(--teal);font-weight:600}
+.table-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:900px}
+th{padding:11px 14px;text-align:left;color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;background:var(--blue-dark);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1.5px solid var(--border);color:var(--text);vertical-align:middle;font-weight:500}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--light)}
+tr:nth-child(even) td{background:var(--blue-light)}
+tr:nth-child(even):hover td{background:var(--light)}
+
+/* ── Badges ── */
+.badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.badge-red{background:var(--red);color:#fff}
+.badge-dark{background:var(--blue-dark);color:#fff}
+.badge-pdp{background:var(--blue);color:#fff}
+.badge-pentadbiran{background:var(--orange);color:#fff}
+.badge-lain{background:var(--teal);color:#fff}
+
+/* ── Charts ── */
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.chart-card{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:18px 20px;box-shadow:0 2px 8px var(--shadow)}
+.chart-label{font-size:12px;font-weight:700;color:var(--blue-dark);margin-bottom:14px;text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:6px}
+.chart-label::before{content:'';display:inline-block;width:4px;height:14px;background:var(--red);border-radius:2px;flex-shrink:0}
+.bar-group{display:flex;flex-direction:column;gap:10px}
+.bar-item{display:flex;align-items:center;gap:10px;font-size:12px}
+.bar-name{color:var(--text2);width:200px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.bar-track{flex:1;background:var(--blue-mid);border-radius:4px;height:10px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .8s ease}
+.bar-val{color:var(--text2);width:50px;text-align:right;flex-shrink:0;font-weight:700}
+.view-btn{background:var(--blue-light);border:1.5px solid var(--blue);border-radius:6px;padding:5px 12px;color:var(--blue);font-size:11px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:700;white-space:nowrap}
+.view-btn:hover{background:var(--blue);color:#fff}
+
+/* ── Modal ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(7,21,48,.78);z-index:1000;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--card);border:2px solid var(--blue);border-radius:14px;width:500px;max-width:95vw;max-height:88vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 40px rgba(0,63,125,.3)}
+.modal-top{background:linear-gradient(135deg,var(--blue-dark),var(--blue));padding:18px 24px;flex-shrink:0}
+.modal-title{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;color:#fff}
+.modal-body{padding:20px 24px;overflow-y:auto;flex:1}
+.detail-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1.5px solid var(--border);font-size:14px;align-items:center;gap:12px}
+.detail-row:last-child{border-bottom:none}
+.detail-key{color:var(--text3);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;flex-shrink:0}
+.detail-val{color:var(--text);font-weight:700;text-align:right}
+.modal-foot{padding:14px 24px;border-top:1.5px solid var(--border);display:flex;justify-content:flex-end;flex-shrink:0}
+
+/* ── Report cards ── */
+.report-card{background:var(--card);border:1.5px solid var(--border);border-radius:12px;padding:22px;margin-bottom:16px;box-shadow:0 2px 8px var(--shadow)}
+.report-type-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+.report-type-item{background:var(--off-white);border:2.5px solid var(--border);border-radius:10px;padding:18px;cursor:pointer;transition:all .2s;text-align:center;user-select:none}
+.report-type-item:hover,.report-type-item.selected{border-color:var(--blue);background:var(--blue-light)}
+.report-type-icon{font-size:28px;margin-bottom:8px}
+.report-type-name{font-size:14px;font-weight:700;color:var(--text)}
+.report-type-desc{font-size:12px;color:var(--text3);margin-top:4px;font-weight:500}
+
+/* ── ropt items — Tempoh=blue, Mesin=teal ── */
+.ropt-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border:2px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s;background:var(--off-white);user-select:none}
+.ropt-item:hover{border-color:var(--blue);background:var(--blue-light)}
+.ropt-item.selected{border-color:var(--blue);background:var(--blue-light);box-shadow:0 0 0 3px rgba(0,87,168,.1)}
+.ropt-icon{font-size:20px;flex-shrink:0;width:28px;text-align:center}
+.ropt-name{font-size:13px;font-weight:700;color:var(--text)}
+.ropt-desc{font-size:11px;color:var(--text3);margin-top:2px}
+.ropt-item.selected .ropt-name{color:var(--blue)}
+/* Mesin column uses teal accent */
+#ropt-semua.selected,#ropt-mesin1.selected,#ropt-mesin2.selected{border-color:var(--teal);background:var(--teal-light);box-shadow:0 0 0 3px rgba(0,137,158,.1)}
+#ropt-semua.selected .ropt-name,#ropt-mesin1.selected .ropt-name,#ropt-mesin2.selected .ropt-name{color:var(--teal)}
+
+.preview-row{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid var(--border);font-weight:500}
+.preview-row:last-child{border-bottom:none}
+.sec-header{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--border)}
+.page-section{display:none}
+.page-section.active{display:block}
+.astat-box{border-radius:10px;padding:14px;text-align:center}
+.astat-label{font-size:11px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;margin-bottom:8px}
+.astat-value{font-size:26px;font-weight:700;margin-bottom:4px}
+.astat-sub{font-size:11px;font-weight:600}
+@media(max-width:768px){
+  .sidebar{width:200px}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .chart-row{grid-template-columns:1fr}
+  .report-type-grid{grid-template-columns:1fr}
+  .content{padding:14px}
+  .header{padding:12px 14px}
+  .hdr-right .date-badge{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="logo-area">
+      <div class="logo-title">&#128424; PrintIQ KPMIM</div>
+      <div class="logo-sub">Sistem Pengurusan<br>Percetakan & Fotostat</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Menu Utama</div>
+      <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">&#128202;</span>Dashboard</div>
+      <div class="nav-item" onclick="showPage('rekod')"><span class="nav-icon">&#128203;</span>Rekod Fotostat</div>
+      <div class="nav-item" onclick="showPage('analisis')"><span class="nav-icon">&#128200;</span>Analisis</div>
+      <div class="nav-item" onclick="showPage('laporan')"><span class="nav-icon">&#128196;</span>Jana Laporan</div>
+    </div>
+    <div class="sidebar-brand-strip">
+      <span>🖨️</span><span>PrintIQ © 2026</span>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="header">
+      <div>
+        <div class="page-title" id="headerTitle">Dashboard Utama</div>
+        <div class="page-sub" id="headerSub">Ringkasan penggunaan mesin fotostat</div>
+      </div>
+      <div class="hdr-right">
+        <span class="date-badge" id="headerDate">&#128197; &mdash;</span>
+        <span class="date-badge" id="syncBadge" style="color:var(--orange)">Memuatkan...</span>
+        <button class="btn btn-outline" onclick="refreshData()">Refresh</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="page-section active" id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Jumlah Rekod <span class="stat-icon">&#128203;</span></div>
+            <div class="stat-value" id="s1">...</div>
+            <div class="stat-sub">Permohonan fotostat</div>
+          </div>
+          <div class="stat-card red-top">
+            <div class="stat-label">Jumlah Kertas <span class="stat-icon">&#128196;</span></div>
+            <div class="stat-value" id="s2">...</div>
+            <div class="stat-sub">Helaian digunakan</div>
+          </div>
+          <div class="stat-card orange-top">
+            <div class="stat-label">Mesin 1 <span class="stat-icon">&#128424;</span></div>
+            <div class="stat-value" id="s3">...</div>
+            <div class="stat-sub">Helaian</div>
+          </div>
+          <div class="stat-card dark-top">
+            <div class="stat-label">Mesin 2 <span class="stat-icon">&#128424;</span></div>
+            <div class="stat-value" id="s4">...</div>
+            <div class="stat-sub">Helaian</div>
+          </div>
+        </div>
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-label">Penggunaan Harian (Kertas)</div>
+            <div style="height:200px"><canvas id="dailyChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-label">Top Pemohon</div>
+            <div class="bar-group" id="topPemohon"></div>
+          </div>
+        </div>
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-label">Tujuan Penggunaan</div>
+            <div class="bar-group" id="tujuanBars"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-section" id="page-rekod">
+        <div class="filter-bar">
+          <div class="filter-group">
+            <div class="filter-label">Mesin</div>
+            <select id="fMesin" onchange="filterRekod()">
+              <option value="">Semua</option>
+              <option>MESIN 1</option>
+              <option>MESIN 2</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <div class="filter-label">Tujuan</div>
+            <select id="fTujuan" onchange="filterRekod()">
+              <option value="">Semua</option>
+              <option>PDP</option>
+              <option>PENTADBIRAN</option>
+              <option>LAIN-LAIN</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <div class="filter-label">Pegawai</div>
+            <select id="fPengesahan" onchange="filterRekod()">
+              <option value="">Semua Pegawai</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <div class="filter-label">Dari Tarikh</div>
+            <input type="date" id="fFrom" onchange="filterRekod()">
+          </div>
+          <div class="filter-group">
+            <div class="filter-label">Hingga</div>
+            <input type="date" id="fTo" onchange="filterRekod()">
+          </div>
+          <button class="btn btn-outline" onclick="resetFilter()">Reset</button>
+        </div>
+        <div class="table-wrap">
+          <div class="table-header">
+            <span class="table-title">Senarai Rekod Fotostat</span>
+            <span class="table-count" id="recCount">0 rekod</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th><th>Tarikh</th><th>Mesin</th><th>Nama Pemohon</th>
+                  <th>Rujukan Dokumen</th><th>Muka</th><th>Salinan</th>
+                  <th>Pengesahan</th><th>Tujuan</th><th>Jml. Kertas</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="page-section" id="page-analisis">
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-label">Agihan Penggunaan Mesin</div>
+            <div style="height:220px"><canvas id="mesinChart"></canvas></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-label">Agihan Tujuan Penggunaan</div>
+            <div style="height:220px"><canvas id="tujuanPieChart"></canvas></div>
+          </div>
+        </div>
+        <div class="chart-row">
+          <div class="chart-card" style="grid-column:1/-1">
+            <div class="chart-label">Penggunaan Mengikut Pemohon (Top 8)</div>
+            <div class="bar-group" id="analisisBars"></div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-label">Statistik Terperinci</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px" id="statsDetail"></div>
+        </div>
+      </div>
+
+      <div class="page-section" id="page-laporan">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+
+          <!-- PILLAR 1: TEMPOH -->
+          <div class="report-card" style="margin-bottom:0">
+            <div class="sec-header" style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:16px">📅</span> Tempoh Laporan
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+              <div class="ropt-item selected" id="ropt-tahunan" onclick="selectTempoh('tahunan')">
+                <div class="ropt-icon">📆</div>
+                <div><div class="ropt-name">Tahunan</div><div class="ropt-desc">Keseluruhan satu tahun</div></div>
+              </div>
+              <div class="ropt-item" id="ropt-bulanan" onclick="selectTempoh('bulanan')">
+                <div class="ropt-icon">🗓️</div>
+                <div><div class="ropt-name">Bulanan</div><div class="ropt-desc">Satu bulan penuh</div></div>
+              </div>
+              <div class="ropt-item" id="ropt-mingguan" onclick="selectTempoh('mingguan')">
+                <div class="ropt-icon">📋</div>
+                <div><div class="ropt-name">Mingguan</div><div class="ropt-desc">Isnin – Ahad</div></div>
+              </div>
+              <div class="ropt-item" id="ropt-harian" onclick="selectTempoh('harian')">
+                <div class="ropt-icon">📄</div>
+                <div><div class="ropt-name">Harian</div><div class="ropt-desc">Satu hari sahaja</div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PILLAR 2: MESIN -->
+          <div class="report-card" style="margin-bottom:0">
+            <div class="sec-header" style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:16px">🖨️</span> Skop Mesin
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+              <div class="ropt-item selected" id="ropt-semua" onclick="selectMesin('semua')">
+                <div class="ropt-icon">⚙️</div>
+                <div><div class="ropt-name">Semua Mesin</div><div class="ropt-desc">Mesin 1 &amp; Mesin 2 digabung</div></div>
+              </div>
+              <div class="ropt-item" id="ropt-mesin1" onclick="selectMesin('mesin1')">
+                <div class="ropt-icon">🖨️</div>
+                <div><div class="ropt-name">Mesin 1 Sahaja</div><div class="ropt-desc">Hanya rekod Mesin 1</div></div>
+              </div>
+              <div class="ropt-item" id="ropt-mesin2" onclick="selectMesin('mesin2')">
+                <div class="ropt-icon">🖨️</div>
+                <div><div class="ropt-name">Mesin 2 Sahaja</div><div class="ropt-desc">Hanya rekod Mesin 2</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DATE PICKER (auto-adjust) -->
+        <div class="report-card">
+          <div class="sec-header" style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:15px">📌</span> Tetapkan Tarikh
+          </div>
+          <div id="datepicker-area" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:6px">
+            <!-- filled by JS -->
+          </div>
+        </div>
+
+        <!-- PREVIEW + ACTION -->
+        <div class="report-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <div class="sec-header" style="margin-bottom:0">Preview Laporan</div>
+            <div style="display:flex;gap:10px">
+              <button class="btn btn-outline" onclick="previewReport()">&#128269; Preview</button>
+              <button class="btn btn-primary" onclick="generatePDF()">&#128196; Jana PDF</button>
+            </div>
+          </div>
+          <div class="preview-box" id="previewBox">
+            <div class="empty">Pilih tempoh &amp; skop mesin, kemudian klik Preview</div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="detailModal" onclick="overlayClose(event)">
+  <div class="modal">
+    <div class="modal-top"><div class="modal-title">Butiran Rekod</div></div>
+    <div class="modal-body" id="modalContent"></div>
+    <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal()">Tutup</button></div>
+  </div>
+</div>
+
+<script>
+var SHEET_ID = '1O_F2w9UL6jQlTzkZepLlGCGQqOFbnr03JvalO_AVcBo';
+var REFRESH_MS = 60000;
+var DATA = [], filtered = [], selReport = 'bulanan', charts = {};
+
+function showSyncBadge(m) { var e = document.getElementById('syncBadge'); if(e) e.textContent = m; }
+function formatDate(d) { return new Date(d+'T00:00:00').toLocaleDateString('ms-MY',{day:'2-digit',month:'short',year:'numeric'}); }
+function tujuanBadge(t) { if(t==='PDP') return 'badge-pdp'; if(t==='PENTADBIRAN') return 'badge-pentadbiran'; return 'badge-lain'; }
+function getOfficers() { return [...new Set(DATA.map(function(r){return r.pengesahan;}))].filter(function(o){return o && o.trim()!=='';}).sort(); }
+function getDateRange() { var d=DATA.map(function(r){return r.tarikh;}).sort(); return {min:d[0],max:d[d.length-1]}; }
+
+function makeRow(tarikh,mesin,pemohon,dokumen,muka,salinan,pengesahan,tujuan,kertas) {
+  return {
+    tarikh:tarikh, mesin:String(mesin).trim().toUpperCase(), pemohon:String(pemohon).trim().toUpperCase(),
+    dokumen:String(dokumen).trim().toUpperCase(), muka:parseInt(muka)||0, salinan:parseInt(salinan)||0,
+    pengesahan:String(pengesahan).trim().toUpperCase(), tujuan:String(tujuan).trim().toUpperCase(),
+    kertas:parseInt(String(kertas).replace(/,/g,''))||0
+  };
+}
+
+function fmtGvizDate(val) {
+  if(!val) return '';
+  if(typeof val==='string' && val.indexOf('Date(')===0) {
+    var p=val.replace('Date(','').replace(')','').split(',');
+    return p[0]+'-'+String(+p[1]+1).padStart(2,'0')+'-'+String(p[2]).padStart(2,'0');
+  }
+  if(val instanceof Date) return val.toISOString().slice(0,10);
+  if(typeof val==='number') { var d=new Date(Math.round((val-25569)*86400*1000)); return d.toISOString().slice(0,10); }
+  return String(val).slice(0,10);
+}
+
+function fmtCsvDate(val) {
+  if(!val) return '';
+  var iso=val.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(iso) return iso[1]+'-'+iso[2]+'-'+iso[3];
+  var mdy=val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(mdy) return mdy[3]+'-'+String(mdy[1]).padStart(2,'0')+'-'+String(mdy[2]).padStart(2,'0');
+  return '';
+}
+
+function parseCsvLine(line) {
+  var res=[],cur='',inQ=false;
+  for(var i=0;i<line.length;i++){
+    if(line[i]==='"'){inQ=!inQ;}
+    else if(line[i]===','&&!inQ){res.push(cur);cur='';}
+    else{cur+=line[i];}
+  }
+  res.push(cur); return res;
+}
+
+function parseGvizTable(table) {
+  var rows=table.rows, cols=table.cols;
+  function ci(kw) {
+    kw=kw.toLowerCase().replace(/\s+/g,'');
+    for(var i=0;i<cols.length;i++) if((cols[i].label||'').toLowerCase().replace(/\s+/g,'').indexOf(kw)!==-1) return i;
+    return -1;
+  }
+  var iDate=ci('tarikh'), iMesin=ci('mesin');
+  var iPemoh=ci('namapemohon')!==-1?ci('namapemohon'):(ci('pemohon')!==-1?ci('pemohon'):ci('nama'));
+  var iDok=ci('rujukan')!==-1?ci('rujukan'):(ci('dokumen')!==-1?ci('dokumen'):ci('nama'));
+  var iMuka=ci('mukasurat')!==-1?ci('mukasurat'):ci('muka');
+  var iSalin=ci('salinan'), iPengs=ci('pengesahan');
+  var iTujuan=ci('tujuanpenggunaan')!==-1?ci('tujuanpenggunaan'):ci('tujuan');
+  var iKerta=ci('totalkertas')!==-1?ci('totalkertas'):(ci('kertas')!==-1?ci('kertas'):ci('jumlah'));
+  var parsed=[];
+  rows.forEach(function(row){
+    if(!row.c) return;
+    var v=function(idx){return(row.c[idx]&&row.c[idx].v!=null)?row.c[idx].v:'';};
+    var tarikh=fmtGvizDate(v(iDate));
+    if(!tarikh) return;
+    parsed.push(makeRow(tarikh,v(iMesin),v(iPemoh),v(iDok),v(iMuka),v(iSalin),v(iPengs),v(iTujuan),v(iKerta)));
+  });
+  DATA=parsed; filtered=DATA.slice();
+}
+
+function parseCsv(text) {
+  var lines=text.trim().split('\n');
+  if(lines.length<2) return;
+  var headers=lines[0].split(',').map(function(h){return h.replace(/"/g,'').trim().toLowerCase().replace(/\s+/g,'');});
+  function ci(kw){return headers.findIndex(function(h){return h.indexOf(kw)!==-1;});}
+  var iDate=ci('tarikh'), iMesin=ci('mesin');
+  var iPemoh=ci('namapemohon')!==-1?ci('namapemohon'):(ci('pemohon')!==-1?ci('pemohon'):ci('nama'));
+  var iDok=ci('rujukan')!==-1?ci('rujukan'):(ci('dokumen')!==-1?ci('dokumen'):ci('nama'));
+  var iMuka=ci('mukasurat')!==-1?ci('mukasurat'):ci('muka');
+  var iSalin=ci('salinan'), iPengs=ci('pengesahan');
+  var iTujuan=ci('tujuanpenggunaan')!==-1?ci('tujuanpenggunaan'):ci('tujuan');
+  var iKerta=ci('totalkertas')!==-1?ci('totalkertas'):(ci('kertas')!==-1?ci('kertas'):ci('jumlah'));
+  var parsed=[];
+  for(var i=1;i<lines.length;i++){
+    var cols=parseCsvLine(lines[i]);
+    var g=function(idx){return idx>=0&&idx<cols.length?cols[idx].replace(/"/g,'').trim():'';};
+    var tarikh=fmtCsvDate(g(iDate));
+    if(!tarikh) continue;
+    parsed.push(makeRow(tarikh,g(iMesin),g(iPemoh),g(iDok),g(iMuka),g(iSalin),g(iPengs),g(iTujuan),g(iKerta)));
+  }
+  DATA=parsed; filtered=DATA.slice();
+}
+
+async function fetchSheetData() {
+  showSyncBadge('Mengemaskini...');
+  try {
+    var url1='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gviz/tq?tqx=out:json&sheet=DATA%20COPY';
+    var res1=await fetch(url1);
+    var t1=await res1.text();
+    if(!t1.trim().startsWith('<')) {
+      var json=JSON.parse(t1.replace(/^\/\*.*?\*\/\s*/,'').replace(/^[^{]*/,'').replace(/;?\s*$/,''));
+      if(json.table){parseGvizTable(json.table);showSyncBadge('Dikemas: '+new Date().toLocaleTimeString('ms-MY'));return;}
+    }
+  } catch(e){}
+  try {
+    var url2='https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/export?format=csv&sheet=DATA%20COPY';
+    var res2=await fetch(url2);
+    var t2=await res2.text();
+    if(!t2.trim().startsWith('<')){parseCsv(t2);showSyncBadge('Dikemas: '+new Date().toLocaleTimeString('ms-MY'));return;}
+  } catch(e){}
+  showSyncBadge('Gagal — Share spreadsheet sebagai Viewer');
+}
+
+async function init() {
+  ['s1','s2','s3','s4'].forEach(function(id){document.getElementById(id).textContent='...';});
+  await fetchSheetData();
+  if(!DATA.length){
+    showSyncBadge('Tiada data');
+    ['s1','s2','s3','s4'].forEach(function(id){document.getElementById(id).textContent='—';});
+    var dbg=document.querySelector('#page-dashboard .stats-grid');
+    if(dbg) dbg.insertAdjacentHTML('afterend','<div style="background:#fff0f2;border:2px solid #C0001E;border-radius:10px;padding:16px 20px;margin-bottom:16px;font-size:13px;color:#4A1515;line-height:1.8"><strong>Gagal muatkan data.</strong><br>1. Buka spreadsheet Google Sheets<br>2. Share - Anyone with link - Viewer<br>3. Reload halaman ini</div>');
+    return;
+  }
+  rebuildUI();
+  renderDatePicker();
+  setInterval(async function(){await fetchSheetData();rebuildUI();if(document.getElementById('page-analisis').classList.contains('active'))buildAnalisis();},REFRESH_MS);
+}
+
+async function refreshData(){await fetchSheetData();if(!DATA.length)return;rebuildUI();if(document.getElementById('page-analisis').classList.contains('active'))buildAnalisis();}
+
+function rebuildUI(){
+  filtered=DATA.slice();
+  var sel=document.getElementById('fPengesahan');
+  sel.innerHTML='<option value="">Semua Pegawai</option>';
+  getOfficers().forEach(function(o){var opt=document.createElement('option');opt.value=o;opt.textContent=o;sel.appendChild(opt);});
+  document.getElementById('sfOfficers') && (document.getElementById('sfOfficers').innerHTML = '');
+  var r=getDateRange();
+  document.getElementById('fFrom').value=r.min; document.getElementById('fTo').value=r.max;
+  renderDatePicker();
+  var mn=new Date(r.min+'T00:00:00'), mx=new Date(r.max+'T00:00:00');
+  document.getElementById('headerDate').textContent=mn.getMonth()===mx.getMonth()&&mn.getFullYear()===mx.getFullYear()
+    ?mn.toLocaleDateString('ms-MY',{month:'long',year:'numeric'})
+    :formatDate(r.min)+' - '+formatDate(r.max);
+  buildDashboard(); buildRekod();
+}
+
+function showPage(p){
+  document.querySelectorAll('.page-section').forEach(function(s){s.classList.remove('active');});
+  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');});
+  document.getElementById('page-'+p).classList.add('active');
+  var nm={dashboard:0,rekod:1,analisis:2,laporan:3};
+  document.querySelectorAll('.nav-item')[nm[p]].classList.add('active');
+  var tt={dashboard:'Dashboard Utama',rekod:'Rekod Fotostat',analisis:'Analisis Penggunaan',laporan:'Jana Laporan PDF'};
+  var sb={dashboard:'Ringkasan penggunaan mesin fotostat',rekod:'Semak dan tapis rekod fotostat',analisis:'Grafik dan statistik penggunaan',laporan:'Hasilkan laporan dalam format PDF'};
+  document.getElementById('headerTitle').textContent=tt[p];
+  document.getElementById('headerSub').textContent=sb[p];
+  if(p==='analisis') buildAnalisis();
+}
+
+function buildDashboard(){
+  var total=DATA.reduce(function(a,r){return a+r.kertas;},0);
+  var m1=DATA.filter(function(r){return r.mesin==='MESIN 1';}).reduce(function(a,r){return a+r.kertas;},0);
+  var m2=DATA.filter(function(r){return r.mesin==='MESIN 2';}).reduce(function(a,r){return a+r.kertas;},0);
+  document.getElementById('s1').textContent=DATA.length;
+  document.getElementById('s2').textContent=total.toLocaleString('ms-MY');
+  document.getElementById('s3').textContent=m1.toLocaleString('ms-MY');
+  document.getElementById('s4').textContent=m2.toLocaleString('ms-MY');
+  var byP={};
+  DATA.forEach(function(r){byP[r.pemohon]=(byP[r.pemohon]||0)+r.kertas;});
+  var sp=Object.entries(byP).sort(function(a,b){return b[1]-a[1];}).slice(0,6);
+  if(sp.length){
+    var mx=sp[0][1],clrs=['#0057A8','#C0001E','#00899E','#E55A00','#003F7D','#8B0014'];
+    document.getElementById('topPemohon').innerHTML=sp.map(function(x,i){
+      return '<div class="bar-item"><span class="bar-name" title="'+x[0]+'">'+x[0]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(x[1]/mx*100)+'%;background:'+clrs[i]+'"></div></div><span class="bar-val">'+x[1].toLocaleString()+'</span></div>';
+    }).join('');
+  }
+  var byTj={};
+  DATA.forEach(function(r){byTj[r.tujuan]=(byTj[r.tujuan]||0)+r.kertas;});
+  var tk=Object.keys(byTj),tv=Object.values(byTj),tmx=Math.max.apply(null,tv),tc=['#0057A8','#C0001E','#00899E'];
+  document.getElementById('tujuanBars').innerHTML=tk.map(function(k,i){
+    return '<div class="bar-item"><span class="bar-name">'+k+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(tv[i]/tmx*100)+'%;background:'+tc[i]+'"></div></div><span class="bar-val">'+tv[i].toLocaleString()+'</span></div>';
+  }).join('');
+  var byDate={};
+  DATA.forEach(function(r){byDate[r.tarikh]=(byDate[r.tarikh]||0)+r.kertas;});
+  var dates=Object.keys(byDate).sort();
+  if(charts.daily) charts.daily.destroy();
+  charts.daily=new Chart(document.getElementById('dailyChart'),{type:'bar',data:{labels:dates.map(function(d){return new Date(d+'T00:00:00').toLocaleDateString('ms-MY',{day:'2-digit',month:'short'});}),datasets:[{label:'Kertas',data:dates.map(function(d){return byDate[d];}),backgroundColor:'rgba(0,87,168,.75)',borderColor:'#0057A8',borderWidth:1,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,87,168,.08)'},ticks:{color:'#4A6FA8',font:{size:11}}},y:{grid:{color:'rgba(0,87,168,.08)'},ticks:{color:'#4A6FA8',font:{size:11}}}}}});
+}
+
+function buildRekod(){
+  document.getElementById('tableBody').innerHTML=filtered.map(function(r,i){
+    return '<tr><td style="color:var(--text3);font-weight:600">'+(i+1)+'</td><td style="font-weight:700;white-space:nowrap">'+formatDate(r.tarikh)+'</td><td><span class="badge '+(r.mesin==='MESIN 1'?'badge-red':'badge-dark')+'">'+r.mesin+'</span></td><td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+r.pemohon+'">'+r.pemohon+'</td><td style="max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+r.dokumen+'">'+r.dokumen+'</td><td style="text-align:center;font-weight:700">'+r.muka+'</td><td style="text-align:center;font-weight:700">'+r.salinan+'</td><td style="white-space:nowrap;font-weight:600">'+r.pengesahan+'</td><td><span class="badge '+tujuanBadge(r.tujuan)+'">'+r.tujuan+'</span></td><td style="text-align:right;font-weight:700;font-size:14px;color:'+(r.kertas>=500?'#C0001E':r.kertas>=200?'#E55A00':'var(--text)')+'">'+r.kertas.toLocaleString('ms-MY')+'</td><td><button class="view-btn" onclick="showDetail('+i+')">Lihat</button></td></tr>';
+  }).join('');
+  document.getElementById('recCount').textContent=filtered.length+' rekod';
+}
+
+function filterRekod(){
+  var m=document.getElementById('fMesin').value,t=document.getElementById('fTujuan').value,pg=document.getElementById('fPengesahan').value,fr=document.getElementById('fFrom').value,to=document.getElementById('fTo').value;
+  filtered=DATA.filter(function(r){if(m&&r.mesin!==m)return false;if(t&&r.tujuan!==t)return false;if(pg&&r.pengesahan!==pg)return false;if(fr&&r.tarikh<fr)return false;if(to&&r.tarikh>to)return false;return true;});
+  buildRekod();
+}
+
+function resetFilter(){
+  var r=getDateRange();
+  document.getElementById('fMesin').value='';document.getElementById('fTujuan').value='';document.getElementById('fPengesahan').value='';
+  document.getElementById('fFrom').value=r.min;document.getElementById('fTo').value=r.max;
+  filtered=DATA.slice();buildRekod();
+}
+
+function showDetail(idx){
+  var r=filtered[idx];
+  document.getElementById('modalContent').innerHTML=
+    '<div class="detail-row"><span class="detail-key">Tarikh</span><span class="detail-val">'+formatDate(r.tarikh)+'</span></div>'+
+    '<div class="detail-row"><span class="detail-key">Mesin</span><span class="detail-val"><span class="badge '+(r.mesin==='MESIN 1'?'badge-red':'badge-dark')+'">'+r.mesin+'</span></span></div>'+
+    '<div class="detail-row"><span class="detail-key">Nama Pemohon</span><span class="detail-val">'+r.pemohon+'</span></div>'+
+    '<div class="detail-row"><span class="detail-key">Rujukan Dokumen</span><span class="detail-val">'+r.dokumen+'</span></div>'+
+    '<div class="detail-row"><span class="detail-key">Bil. Muka Surat</span><span class="detail-val">'+r.muka+' muka</span></div>'+
+    '<div class="detail-row"><span class="detail-key">Bil. Salinan</span><span class="detail-val">'+r.salinan+' salinan</span></div>'+
+    '<div class="detail-row"><span class="detail-key">Disahkan Oleh</span><span class="detail-val">'+r.pengesahan+'</span></div>'+
+    '<div class="detail-row"><span class="detail-key">Tujuan</span><span class="detail-val"><span class="badge '+tujuanBadge(r.tujuan)+'">'+r.tujuan+'</span></span></div>'+
+    '<div class="detail-row"><span class="detail-key">Jumlah Kertas</span><span class="detail-val" style="font-size:20px;color:var(--red)">'+r.kertas.toLocaleString('ms-MY')+' helaian</span></div>';
+  document.getElementById('detailModal').classList.add('open');
+}
+function closeModal(){document.getElementById('detailModal').classList.remove('open');}
+function overlayClose(e){if(e.target===document.getElementById('detailModal'))closeModal();}
+
+function buildAnalisis(){
+  var m1k=DATA.filter(function(r){return r.mesin==='MESIN 1';}).reduce(function(a,r){return a+r.kertas;},0);
+  var m2k=DATA.filter(function(r){return r.mesin==='MESIN 2';}).reduce(function(a,r){return a+r.kertas;},0);
+  if(charts.mesin) charts.mesin.destroy();
+  charts.mesin=new Chart(document.getElementById('mesinChart'),{type:'doughnut',data:{labels:['Mesin 1','Mesin 2'],datasets:[{data:[m1k,m2k],backgroundColor:['#0057A8','#C0001E'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#1A3A6E',font:{size:12,weight:'600'},padding:14}}}}});
+  var byTj={};
+  DATA.forEach(function(r){byTj[r.tujuan]=(byTj[r.tujuan]||0)+r.kertas;});
+  if(charts.tujuan) charts.tujuan.destroy();
+  charts.tujuan=new Chart(document.getElementById('tujuanPieChart'),{type:'doughnut',data:{labels:Object.keys(byTj),datasets:[{data:Object.values(byTj),backgroundColor:['#0057A8','#C0001E','#00899E'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#1A3A6E',font:{size:12,weight:'600'},padding:14}}}}});
+  var byP={};
+  DATA.forEach(function(r){byP[r.pemohon]=(byP[r.pemohon]||0)+r.kertas;});
+  var sp=Object.entries(byP).sort(function(a,b){return b[1]-a[1];}).slice(0,8);
+  if(sp.length){
+    var mx=sp[0][1],cs=['#0057A8','#C0001E','#00899E','#E55A00','#003F7D','#8B0014','#006680','#A03000'];
+    document.getElementById('analisisBars').innerHTML=sp.map(function(x,i){return '<div class="bar-item"><span class="bar-name" title="'+x[0]+'">'+x[0]+'</span><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(x[1]/mx*100)+'%;background:'+cs[i]+'"></div></div><span class="bar-val">'+x[1].toLocaleString()+'</span></div>';}).join('');
+  }
+  var total=DATA.reduce(function(a,r){return a+r.kertas;},0);
+  var avg=Math.round(total/DATA.length);
+  var maxR=DATA.reduce(function(a,r){return r.kertas>a.kertas?r:a;},DATA[0]);
+  document.getElementById('statsDetail').innerHTML=
+    '<div class="astat-box" style="background:var(--blue-light);border:2px solid var(--border)"><div class="astat-label" style="color:var(--text3)">Jumlah Kertas</div><div class="astat-value" style="color:var(--blue)">'+total.toLocaleString('ms-MY')+'</div><div class="astat-sub" style="color:var(--text3)">Keseluruhan</div></div>'+
+    '<div class="astat-box" style="background:#fff0f2;border:2px solid #ffc0c8"><div class="astat-label" style="color:#7A1A2A">Purata / Rekod</div><div class="astat-value" style="color:var(--red)">'+avg.toLocaleString()+'</div><div class="astat-sub" style="color:#7A1A2A">helaian</div></div>'+
+    '<div class="astat-box" style="background:var(--teal-light);border:2px solid #99D6E0"><div class="astat-label" style="color:#005A6A">Rekod Tertinggi</div><div class="astat-value" style="color:var(--teal)">'+maxR.kertas.toLocaleString()+'</div><div class="astat-sub" style="color:#005A6A">'+maxR.dokumen.slice(0,20)+'</div></div>';
+}
+
+var selTempoh = 'tahunan', selMesin = 'semua';
+
+function selectTempoh(t) {
+  selTempoh = t;
+  document.querySelectorAll('[id^="ropt-tahunan"],[id^="ropt-bulanan"],[id^="ropt-mingguan"],[id^="ropt-harian"]').forEach(function(el){el.classList.remove('selected');});
+  document.getElementById('ropt-'+t).classList.add('selected');
+  renderDatePicker();
+}
+
+function selectMesin(m) {
+  selMesin = m;
+  ['semua','mesin1','mesin2'].forEach(function(k){
+    var el = document.getElementById('ropt-'+k);
+    if(el) el.classList.remove('selected');
+  });
+  document.getElementById('ropt-'+m).classList.add('selected');
+}
+
+function getWeekStart(d) { var dt=new Date(d); var day=dt.getDay(); var diff=dt.getDate()-day+(day===0?-6:1); dt.setDate(diff); return dt; }
+function toISO(dt) { return dt.toISOString().slice(0,10); }
+
+function renderDatePicker() {
+  var area = document.getElementById('datepicker-area');
+  var r = DATA.length ? getDateRange() : {min: toISO(new Date()), max: toISO(new Date())};
+
+  if(selTempoh === 'tahunan') {
+    // year selector
+    var years = [...new Set(DATA.map(function(row){return row.tarikh.slice(0,4);}))].sort();
+    area.innerHTML =
+      '<div class="filter-group" style="max-width:180px"><div class="filter-label">Pilih Tahun</div>'+
+      '<select id="rYear" onchange="syncYearDates()">'+
+      years.map(function(y){return '<option value="'+y+'">'+y+'</option>';}).join('')+
+      '</select></div>'+
+      '<input type="hidden" id="rFrom"><input type="hidden" id="rTo">';
+    // default to latest year
+    document.getElementById('rYear').value = years[years.length-1];
+    syncYearDates();
+
+  } else if(selTempoh === 'bulanan') {
+    // month+year selectors
+    var years2 = [...new Set(DATA.map(function(row){return row.tarikh.slice(0,4);}))].sort();
+    var bulan = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+    area.innerHTML =
+      '<div class="filter-group" style="max-width:140px"><div class="filter-label">Bulan</div>'+
+      '<select id="rMonth" onchange="syncMonthDates()">'+
+      bulan.map(function(b,i){return '<option value="'+(i+1)+'">'+b+'</option>';}).join('')+
+      '</select></div>'+
+      '<div class="filter-group" style="max-width:120px"><div class="filter-label">Tahun</div>'+
+      '<select id="rMonthYear" onchange="syncMonthDates()">'+
+      years2.map(function(y){return '<option value="'+y+'">'+y+'</option>';}).join('')+
+      '</select></div>'+
+      '<input type="hidden" id="rFrom"><input type="hidden" id="rTo">';
+    // default to current month/year or latest
+    var now = new Date();
+    document.getElementById('rMonthYear').value = years2[years2.length-1];
+    document.getElementById('rMonth').value = now.getMonth()+1;
+    syncMonthDates();
+
+  } else if(selTempoh === 'mingguan') {
+    area.innerHTML =
+      '<div class="filter-group" style="max-width:200px"><div class="filter-label">Pilih mana-mana hari dalam minggu</div>'+
+      '<input type="date" id="rWeekRef" value="'+r.max+'" onchange="syncWeekDates()"></div>'+
+      '<div style="display:flex;flex-direction:column;justify-content:flex-end"><div style="font-size:12px;color:var(--text3);font-weight:600" id="weekLabel">—</div></div>'+
+      '<input type="hidden" id="rFrom"><input type="hidden" id="rTo">';
+    syncWeekDates();
+
+  } else {
+    // harian
+    area.innerHTML =
+      '<div class="filter-group" style="max-width:200px"><div class="filter-label">Pilih Tarikh</div>'+
+      '<input type="date" id="rDay" value="'+r.max+'" onchange="syncDayDates()"></div>'+
+      '<input type="hidden" id="rFrom"><input type="hidden" id="rTo">';
+    syncDayDates();
+  }
+}
+
+function syncYearDates() {
+  var y = document.getElementById('rYear').value;
+  document.getElementById('rFrom').value = y+'-01-01';
+  document.getElementById('rTo').value = y+'-12-31';
+}
+function syncMonthDates() {
+  var m = String(document.getElementById('rMonth').value).padStart(2,'0');
+  var y = document.getElementById('rMonthYear').value;
+  var last = new Date(y, parseInt(m), 0).getDate();
+  document.getElementById('rFrom').value = y+'-'+m+'-01';
+  document.getElementById('rTo').value = y+'-'+m+'-'+last;
+}
+function syncWeekDates() {
+  var ref = new Date(document.getElementById('rWeekRef').value+'T00:00:00');
+  var ws = getWeekStart(ref);
+  var we = new Date(ws); we.setDate(we.getDate()+6);
+  document.getElementById('rFrom').value = toISO(ws);
+  document.getElementById('rTo').value = toISO(we);
+  var bln = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogs','Sep','Okt','Nov','Dis'];
+  document.getElementById('weekLabel').textContent =
+    'Isnin '+ws.getDate()+' '+bln[ws.getMonth()]+' – Ahad '+we.getDate()+' '+bln[we.getMonth()]+' '+we.getFullYear();
+}
+function syncDayDates() {
+  var v = document.getElementById('rDay').value;
+  document.getElementById('rFrom').value = v;
+  document.getElementById('rTo').value = v;
+}
+
+function selectReport(el,t){} // kept for compatibility
+
+function getReportData(){
+  var fr=document.getElementById('rFrom').value, to=document.getElementById('rTo').value;
+  var d=DATA.filter(function(r){return r.tarikh>=fr&&r.tarikh<=to;});
+  if(selMesin==='mesin1') d=d.filter(function(r){return r.mesin==='MESIN 1';});
+  if(selMesin==='mesin2') d=d.filter(function(r){return r.mesin==='MESIN 2';});
+  return d;
+}
+
+function getReportLabel() {
+  var tempohLabel = {tahunan:'Tahunan',bulanan:'Bulanan',mingguan:'Mingguan',harian:'Harian'}[selTempoh];
+  var mesinLabel = {semua:'Semua Mesin',mesin1:'Mesin 1',mesin2:'Mesin 2'}[selMesin];
+  return 'Laporan '+tempohLabel+' — '+mesinLabel;
+}
+
+function previewReport(){
+  var d=getReportData();
+  if(!d.length){document.getElementById('previewBox').innerHTML='<div class="empty">Tiada rekod dalam julat tarikh yang dipilih</div>';return;}
+  var total=d.reduce(function(a,r){return a+r.kertas;},0);
+  var m1=d.filter(function(r){return r.mesin==='MESIN 1';}).reduce(function(a,r){return a+r.kertas;},0);
+  var m2=d.filter(function(r){return r.mesin==='MESIN 2';}).reduce(function(a,r){return a+r.kertas;},0);
+  var byTj={};d.forEach(function(r){byTj[r.tujuan]=(byTj[r.tujuan]||0)+r.kertas;});
+  var officers=[...new Set(d.map(function(r){return r.pengesahan;}))];
+  document.getElementById('previewBox').innerHTML=
+    '<div style="font-size:14px;font-weight:700;color:var(--red);margin-bottom:10px">'+getReportLabel()+'</div>'+
+    '<div class="preview-row"><span>Jumlah Rekod</span><span style="font-weight:700">'+d.length+' rekod</span></div>'+
+    '<div class="preview-row"><span>Jumlah Kertas</span><span style="font-weight:700;color:var(--red)">'+total.toLocaleString('ms-MY')+' helaian</span></div>'+
+    '<div class="preview-row"><span>Mesin 1</span><span style="font-weight:700">'+m1.toLocaleString('ms-MY')+' helaian</span></div>'+
+    '<div class="preview-row"><span>Mesin 2</span><span style="font-weight:700">'+m2.toLocaleString('ms-MY')+' helaian</span></div>'+
+    Object.entries(byTj).map(function(e){return '<div class="preview-row"><span>'+e[0]+'</span><span style="font-weight:700">'+e[1].toLocaleString('ms-MY')+' helaian</span></div>';}).join('')+
+    '<div class="preview-row"><span>Pegawai</span><span style="font-weight:700">'+officers.join(', ')+'</span></div>';
+}
+
+function drawPageFooter(doc, pageNum, totalPages, isLandscape) {
+  var pw = isLandscape ? 297 : 210;
+  var ph = isLandscape ? 210 : 297;
+  doc.setDrawColor(192,0,30); doc.setLineWidth(0.4); doc.line(14, ph-14, pw-14, ph-14);
+  doc.setFontSize(7.5); doc.setFont('helvetica','normal'); doc.setTextColor(160,80,80);
+  doc.text('SULIT — Laporan Dalaman KPMIM', 14, ph-9);
+  doc.text('Halaman '+pageNum+(totalPages?' / '+totalPages:''), pw/2, ph-9, {align:'center'});
+  doc.text('Dijana: '+new Date().toLocaleString('ms-MY'), pw-14, ph-9, {align:'right'});
+}
+
+function drawHBar(doc, x, y, w, h, val, maxVal, color) {
+  doc.setFillColor(245,220,222); doc.roundedRect(x, y, w, h, 1, 1, 'F');
+  var fw = Math.max(1, Math.round((val/maxVal)*w));
+  var rgb = color || [192,0,30];
+  doc.setFillColor(rgb[0],rgb[1],rgb[2]); doc.roundedRect(x, y, fw, h, 1, 1, 'F');
+}
+
+function generatePDF(){
+  var d = getReportData();
+  if(!d.length){alert('Tiada data untuk dijana.');return;}
+  var jsPDF = window.jspdf.jsPDF;
+  var fr = document.getElementById('rFrom').value, to = document.getElementById('rTo').value;
+  var reportTitle = getReportLabel();
+
+  // ── Palette (used for charts / accents only) ──
+  var C = {
+    navy:  [0,  63, 125],
+    blue:  [0,  87, 168],
+    red:   [192,  0,  30],
+    teal:  [0,  137, 158],
+    orange:[229, 90,   0],
+    grey:  [100,100, 100],
+    light: [235,242, 250],
+    white: [255,255, 255],
+    black: [30,  30,  40]
+  };
+  var CHART_PALETTE = [C.blue, C.red, C.teal, C.orange, C.navy,
+    [0,160,80],[150,0,150],[180,100,0],[0,120,140],[80,0,120]];
+
+  // ── Stats ──
+  var total = d.reduce(function(a,r){return a+r.kertas;},0);
+  var m1k   = d.filter(function(r){return r.mesin==='MESIN 1';}).reduce(function(a,r){return a+r.kertas;},0);
+  var m2k   = d.filter(function(r){return r.mesin==='MESIN 2';}).reduce(function(a,r){return a+r.kertas;},0);
+  var officers = [...new Set(d.map(function(r){return r.pengesahan;}))].filter(Boolean);
+
+  var byTj = {}; d.forEach(function(r){byTj[r.tujuan]=(byTj[r.tujuan]||0)+r.kertas;});
+  var tjEntries = Object.entries(byTj).sort(function(a,b){return b[1]-a[1];});
+
+  var byP = {}; d.forEach(function(r){byP[r.pemohon]=(byP[r.pemohon]||0)+r.kertas;});
+  var topP = Object.entries(byP).sort(function(a,b){return b[1]-a[1];}).slice(0,10);
+
+  var byMth = {}; d.forEach(function(r){var m=r.tarikh.slice(0,7); byMth[m]=(byMth[m]||0)+r.kertas;});
+  var mthEntries = Object.entries(byMth).sort(function(a,b){return a[0]<b[0]?-1:1;});
+
+  // ── Helpers ──
+  var doc = new jsPDF({orientation:'portrait', unit:'mm', format:'a4'});
+  var pw = 210, ph = 297, ML = 14, MR = 14, CW = pw - ML - MR;
+
+  function setF(size, style, rgb){ doc.setFontSize(size); doc.setFont('helvetica', style||'normal'); if(rgb) doc.setTextColor(rgb[0],rgb[1],rgb[2]); else doc.setTextColor(C.black[0],C.black[1],C.black[2]); }
+  function line(x1,y1,x2,y2,rgb,lw){ doc.setDrawColor((rgb||C.grey)[0],(rgb||C.grey)[1],(rgb||C.grey)[2]); doc.setLineWidth(lw||0.3); doc.line(x1,y1,x2,y2); }
+  function rect(x,y,w,h,rgb,rounded){ doc.setFillColor(rgb[0],rgb[1],rgb[2]); if(rounded) doc.roundedRect(x,y,w,h,rounded,rounded,'F'); else doc.rect(x,y,w,h,'F'); }
+
+  // Section heading
+  function sectionHead(label, y, lineEnd){
+    setF(9,'bold',C.blue); doc.text(label, ML, y);
+    line(ML, y+1.5, lineEnd||ML+60, y+1.5, C.blue, 0.5);
+    return y + 7;
+  }
+
+  // Page footer
+  function pageFooter(pageNum){
+    var fy = ph - 8;
+    line(ML, fy-2, pw-MR, fy-2, [200,200,200], 0.2);
+    setF(6.5,'normal',[150,150,150]);
+    doc.text('SULIT — Laporan Dalaman KPMIM', ML, fy);
+    doc.text('Halaman '+pageNum, pw/2, fy, {align:'center'});
+    doc.text('Dijana: '+new Date().toLocaleString('ms-MY'), pw-MR, fy, {align:'right'});
+  }
+
+  // Horizontal bar (chart element)
+  function hBar(x, y, trackW, h, val, maxVal, rgb){
+    var fw = maxVal > 0 ? Math.max(1, Math.round((val/maxVal)*trackW)) : 0;
+    doc.setFillColor(230,235,242); doc.roundedRect(x, y, trackW, h, 1, 1, 'F');
+    doc.setFillColor(rgb[0],rgb[1],rgb[2]); doc.roundedRect(x, y, fw, h, 1, 1, 'F');
+  }
+
+  // ════════════════════════════════════════════════════════
+  // PAGE 1 — COVER / SUMMARY
+  // ════════════════════════════════════════════════════════
+  // Top header band (navy)
+  rect(0, 0, pw, 38, C.navy);
+  rect(0, 38, pw, 3, C.blue);
+  rect(0, 41, pw, 1.5, C.teal);
+
+  // Organisation
+  setF(8,'normal',C.white); doc.text('KOLEJ PROFESIONAL MARA INDERA MAHKOTA (KPMIM)', pw/2, 10, {align:'center'});
+  setF(7,'normal',[180,200,220]); doc.text('PrintIQ — Sistem Pengurusan Percetakan & Fotostat', pw/2, 16, {align:'center'});
+  line(30, 18, pw-30, 18, [80,120,160], 0.3);
+
+  setF(18,'bold',C.white); doc.text('LAPORAN PENGGUNAAN MESIN FOTOSTAT', pw/2, 28, {align:'center'});
+  setF(9,'normal',[160,200,230]); doc.text(reportTitle.toUpperCase(), pw/2, 35, {align:'center'});
+
+  // Date range pill
+  rect(pw/2-42, 47, 84, 10, [235,242,250], 2);
+  line(pw/2-42, 47, pw/2+42, 47, C.blue, 0.4);
+  line(pw/2-42, 57, pw/2+42, 57, C.blue, 0.4);
+  setF(9,'bold',C.blue); doc.text(formatDate(fr)+' — '+formatDate(to), pw/2, 54, {align:'center'});
+
+  // ── 4 KPI boxes (1 row) ──
+  var kpis = [
+    {label:'JUMLAH REKOD',  val:d.length.toLocaleString('ms-MY'),  sub:'permohonan',   c:C.navy},
+    {label:'JUMLAH KERTAS', val:total.toLocaleString('ms-MY'),      sub:'helaian',      c:C.blue},
+    {label:'MESIN 1',       val:m1k.toLocaleString('ms-MY'),        sub:'helaian ('+Math.round(m1k/(total||1)*100)+'%)', c:C.teal},
+    {label:'MESIN 2',       val:m2k.toLocaleString('ms-MY'),        sub:'helaian ('+Math.round(m2k/(total||1)*100)+'%)', c:C.orange}
+  ];
+  var kx = ML, ky = 65, kw = (CW - 9) / 4, kh = 26;
+  kpis.forEach(function(k, i){
+    var x = kx + i*(kw+3);
+    // border + top accent
+    doc.setDrawColor(210,220,235); doc.setLineWidth(0.3); doc.roundedRect(x, ky, kw, kh, 2, 2, 'S');
+    rect(x, ky, kw, 2.5, k.c, 2);
+    setF(7,'bold',[100,110,130]); doc.text(k.label, x+kw/2, ky+8, {align:'center'});
+    setF(14,'bold',k.c); doc.text(k.val, x+kw/2, ky+18, {align:'center'});
+    setF(7,'normal',[130,140,155]); doc.text(k.sub, x+kw/2, ky+24, {align:'center'});
+  });
+
+  // ── Tujuan section ──
+  var ty = 100;
+  ty = sectionHead('PECAHAN MENGIKUT TUJUAN', ty, ML+110);
+
+  var tjMax = tjEntries.length ? tjEntries[0][1] : 1;
+  var TRACK_X = ML + 55, TRACK_W = 100;
+  tjEntries.forEach(function(e, i){
+    var c = CHART_PALETTE[i % CHART_PALETTE.length];
+    setF(8,'normal',C.black); doc.text(e[0], ML, ty+3.5);
+    hBar(TRACK_X, ty, TRACK_W, 6, e[1], tjMax, c);
+    setF(8,'bold',c); doc.text(e[1].toLocaleString('ms-MY')+' hlm', TRACK_X+TRACK_W+3, ty+4.5);
+    var pct = Math.round(e[1]/(total||1)*100);
+    setF(7,'normal',[150,150,150]); doc.text('('+pct+'%)', TRACK_X+TRACK_W+28, ty+4.5);
+    ty += 11;
+  });
+
+  // ── Officers ──
+  ty += 3;
+  line(ML, ty, pw-MR, ty, [200,210,225], 0.3);
+  ty += 6;
+  setF(8,'bold',[80,90,110]); doc.text('PEGAWAI PENGESAHAN:', ML, ty);
+  setF(8,'normal',C.black);
+  var offLine = officers.join('   ·   ');
+  doc.text(offLine, ML, ty+6);
+
+  pageFooter(1);
+
+  // ════════════════════════════════════════════════════════
+  // PAGE 2 — ANALISIS: TOP PEMOHON + CARTA BULANAN + JADUAL
+  // ════════════════════════════════════════════════════════
+  doc.addPage();
+
+  // Header
+  rect(0, 0, pw, 12, C.navy);
+  rect(0, 12, pw, 2, C.blue);
+  setF(9,'bold',C.white); doc.text('ANALISIS PENGGUNAAN — '+reportTitle.toUpperCase(), pw/2, 8.5, {align:'center'});
+
+  var ay = 20;
+
+  // ── Top Pemohon ──
+  ay = sectionHead('TOP PEMOHON TERTINGGI (JUMLAH KERTAS)', ay, pw-MR);
+
+  var pMax = topP.length ? topP[0][1] : 1;
+  var PNAME_W = 80, PTRACK_X = ML + PNAME_W + 2, PTRACK_W = CW - PNAME_W - 22;
+  topP.forEach(function(p, i){
+    var c = CHART_PALETTE[i % CHART_PALETTE.length];
+    var nm = p[0].length > 40 ? p[0].slice(0,39)+'…' : p[0];
+    setF(7.5,'normal',C.black); doc.text((i+1)+'. '+nm, ML, ay+3.5);
+    hBar(PTRACK_X, ay, PTRACK_W, 5.5, p[1], pMax, c);
+    setF(7.5,'bold',c); doc.text(p[1].toLocaleString('ms-MY'), pw-MR, ay+4, {align:'right'});
+    ay += 9;
+  });
+
+  ay += 4;
+  line(ML, ay, pw-MR, ay, [210,220,230], 0.3);
+  ay += 6;
+
+  // ── Carta Bulanan ──
+  ay = sectionHead('TREND PENGGUNAAN BULANAN', ay, ML+130);
+
+  if(mthEntries.length > 0){
+    var CHART_H = 48, CHART_X = ML + 14, CHART_END = pw - MR;
+    var CHART_W = CHART_END - CHART_X;
+    var CHART_Y = ay;
+    var mMax = mthEntries.reduce(function(a,e){return Math.max(a,e[1]);},0) || 1;
+    var nBars = mthEntries.length;
+    var barSlot = Math.floor(CHART_W / nBars);
+    var barW = Math.max(4, Math.min(18, barSlot - 3));
+
+    // Y-axis gridlines & labels (4 levels)
+    [0.25, 0.5, 0.75, 1.0].forEach(function(pct){
+      var gy = CHART_Y + CHART_H - pct*CHART_H;
+      var lv = Math.round(mMax*pct);
+      line(CHART_X, gy, CHART_END, gy, [215,225,235], 0.2);
+      setF(5.5,'normal',[160,160,170]); doc.text(lv.toLocaleString(), CHART_X-1, gy+1.5, {align:'right'});
+    });
+    // Baseline
+    line(CHART_X, CHART_Y+CHART_H, CHART_END, CHART_Y+CHART_H, [180,190,205], 0.3);
+
+    mthEntries.forEach(function(e, i){
+      var bh = Math.max(1.5, (e[1]/mMax)*CHART_H);
+      var bx = CHART_X + i*barSlot + Math.floor((barSlot-barW)/2);
+      var by_bar = CHART_Y + CHART_H - bh;
+      var c = CHART_PALETTE[i % CHART_PALETTE.length];
+      rect(bx, by_bar, barW, bh, c, 1);
+
+      // Value label above bar
+      setF(5.5,'bold',c);
+      doc.text(e[1].toLocaleString(), bx + barW/2, by_bar - 1.5, {align:'center'});
+
+      // Month label below
+      var mDate = new Date(e[0]+'-01');
+      var mStr = mDate.toLocaleDateString('ms-MY',{month:'short',year:'2-digit'});
+      setF(5.5,'normal',[100,110,130]);
+      doc.text(mStr, bx + barW/2, CHART_Y + CHART_H + 5, {align:'center'});
+    });
+
+    ay = CHART_Y + CHART_H + 10;
+  }
+
+  ay += 6;
+  line(ML, ay, pw-MR, ay, [210,220,230], 0.3);
+  ay += 6;
+
+  // ── Jadual Ringkasan Bulanan ──
+  ay = sectionHead('RINGKASAN BULANAN', ay, ML+80);
+
+  var mthBody = mthEntries.map(function(e){
+    var mDate = new Date(e[0]+'-01');
+    var mLabel = mDate.toLocaleDateString('ms-MY',{month:'long',year:'numeric'});
+    var mRec = d.filter(function(r){return r.tarikh.slice(0,7)===e[0];}).length;
+    var avg = mRec ? Math.round(e[1]/mRec) : 0;
+    return [mLabel, e[1].toLocaleString('ms-MY'), mRec, avg];
+  });
+  var mthFoot = [['JUMLAH', total.toLocaleString('ms-MY'), d.length, Math.round(total/(d.length||1))]];
+
+  doc.autoTable({
+    head:[['Bulan / Tahun','Jumlah Kertas','Bil. Rekod','Purata / Rekod']],
+    body: mthBody,
+    foot: mthFoot,
+    startY: ay,
+    tableWidth: CW,
+    styles:{
+      fontSize:8, textColor:C.black, cellPadding:{top:3,bottom:3,left:4,right:4},
+      lineColor:[215,225,235], lineWidth:0.25
+    },
+    headStyles:{
+      fillColor:C.navy, textColor:C.white, fontStyle:'bold', fontSize:8,
+      halign:'center'
+    },
+    footStyles:{
+      fillColor:C.blue, textColor:C.white, fontStyle:'bold', fontSize:8
+    },
+    alternateRowStyles:{fillColor:[245,249,255]},
+    columnStyles:{
+      0:{cellWidth:65, halign:'left'},
+      1:{cellWidth:40, halign:'right', fontStyle:'bold'},
+      2:{cellWidth:30, halign:'center'},
+      3:{cellWidth:CW-135, halign:'center'}
+    },
+    margin:{left:ML, right:MR},
+    didDrawPage: function(){ pageFooter(doc.internal.getCurrentPageInfo().pageNumber); }
+  });
+
+  pageFooter(2);
+
+  // ════════════════════════════════════════════════════════
+  // PAGE 3+: SENARAI REKOD TERPERINCI
+  // ════════════════════════════════════════════════════════
+  doc.addPage();
+
+  rect(0, 0, pw, 12, C.navy);
+  rect(0, 12, pw, 2, C.blue);
+  setF(9,'bold',C.white);
+  doc.text('SENARAI REKOD TERPERINCI — '+d.length+' REKOD', pw/2, 8.5, {align:'center'});
+
+  doc.autoTable({
+    head:[['#','Tarikh','Mesin','Nama Pemohon','Rujukan Dokumen','Muka','Salin','Pengesahan','Tujuan','Kertas']],
+    body: d.map(function(r,i){
+      var dok = r.dokumen.length>22 ? r.dokumen.slice(0,21)+'…' : r.dokumen;
+      var pngs = r.pengesahan.split(' '); var shortPngs = pngs.length>2 ? pngs.slice(-2).join(' ') : r.pengesahan;
+      return [i+1, formatDate(r.tarikh), r.mesin.replace('MESIN ','M'), r.pemohon, dok, r.muka, r.salinan, shortPngs, r.tujuan, r.kertas.toLocaleString('ms-MY')];
+    }),
+    startY: 18,
+    styles:{
+      fontSize:7.5, textColor:C.black, cellPadding:{top:2.5,bottom:2.5,left:3,right:3},
+      lineColor:[215,225,235], lineWidth:0.25, overflow:'linebreak'
+    },
+    headStyles:{fillColor:C.navy, textColor:C.white, fontStyle:'bold', fontSize:7.5, halign:'center'},
+    alternateRowStyles:{fillColor:[245,249,255]},
+    columnStyles:{
+      0:{cellWidth:7,   halign:'center', textColor:[160,165,175]},
+      1:{cellWidth:22,  fontStyle:'bold'},
+      2:{cellWidth:11,  halign:'center'},
+      3:{cellWidth:42,  overflow:'linebreak'},
+      4:{cellWidth:28},
+      5:{cellWidth:9,   halign:'center'},
+      6:{cellWidth:10,  halign:'center'},
+      7:{cellWidth:28},
+      8:{cellWidth:20},
+      9:{cellWidth:CW-177, halign:'right', fontStyle:'bold'}
+    },
+    margin:{left:ML, right:MR},
+    didDrawPage: function(){
+      var pg = doc.internal.getCurrentPageInfo().pageNumber;
+      if(pg > 3){
+        rect(0,0,pw,12,C.navy);
+        rect(0,12,pw,2,C.blue);
+        setF(9,'bold',C.white);
+        doc.text('SENARAI REKOD (sambungan) — '+reportTitle, pw/2, 8.5, {align:'center'});
+      }
+      pageFooter(pg);
+    }
+  });
+
+  // Buka dalam tab baru → trigger print dialog (pilih printer atau Save as PDF)
+  var pdfBlob = doc.output('blob');
+  var blobUrl = URL.createObjectURL(pdfBlob);
+  var printWin = window.open(blobUrl, '_blank');
+  if(printWin){
+    printWin.onload = function(){
+      printWin.focus();
+      printWin.print();
+    };
+  } else {
+    // Fallback kalau popup disekat oleh browser
+    doc.save('Laporan_PrintIQ_KPMIM_'+fr+'_hingga_'+to+'.pdf');
+    alert('Popup disekat oleh browser. Fail PDF telah dimuat turun terus.\n\nBenarkan popup untuk paparan dialog cetak.');
+  }
+}
+
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeModal();});
+init();
+</script>
+</body>
+</html>
